@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menara Hanoi — Iteratif vs Rekursif</title>
+<meta name="claude:search" content="Aplikasi web untuk membandingkan running time algoritma Menara Hanoi iteratif dan rekursif. Pengguna memilih algoritma dan rentang jumlah piringan n, lalu melihat tabel waktu, grafik linear atau logaritmik, faktor pertumbuhan, dan animasi langkah demi langkah. Tampilan bersih dengan kartu dan grafik garis biru dan oranye; mirip alat benchmark kompleksitas algoritma O(2^n).">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <div style="margin-bottom:6px"><span class="badge">Analisis Kompleksitas Algoritma</span><span class="badge">IF-49-03</span></div>
+      <h1>Menara Hanoi: Iteratif vs Rekursif</h1>
+      <p>Perbandingan running time dua algoritma Θ(2<sup>n</sup>) untuk berbagai jumlah piringan <i>n</i>.</p>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" data-tab="benchmark">Benchmark</button>
+      <button role="tab" aria-selected="false" data-tab="visual">Visualisasi</button>
+      <button role="tab" aria-selected="false" data-tab="tentang">Tentang</button>
+    </nav>
+  </header>
+
+  <!-- ================= TAB BENCHMARK ================= -->
+  <section class="panel" id="tab-benchmark">
+    <div class="grid-main">
+      <aside>
+        <div class="card">
+          <h2>Pengaturan</h2>
+
+          <h3>Algoritma</h3>
+          <div class="seg" role="radiogroup" aria-label="Pilih algoritma">
+            <input type="radio" name="algo" id="algo-iter" value="iteratif"><label for="algo-iter">Iteratif</label>
+            <input type="radio" name="algo" id="algo-rek" value="rekursif"><label for="algo-rek">Rekursif</label>
+            <input type="radio" name="algo" id="algo-both" value="keduanya" checked><label for="algo-both">Keduanya</label>
+          </div>
+
+          <h3>Ukuran input (jumlah piringan n)</h3>
+          <div class="seg" role="radiogroup" aria-label="Mode input">
+            <input type="radio" name="mode" id="mode-range" value="rentang" checked><label for="mode-range">Rentang</label>
+            <input type="radio" name="mode" id="mode-list" value="daftar"><label for="mode-list">Daftar kustom</label>
+          </div>
+          <div id="range-fields" class="row">
+            <div class="field"><label for="n-awal">n awal</label><input type="number" id="n-awal" min="1" max="28" value="1"></div>
+            <div class="field"><label for="n-akhir">n akhir</label><input type="number" id="n-akhir" min="1" max="28" value="22"></div>
+            <div class="field"><label for="n-step">langkah</label><input type="number" id="n-step" min="1" max="27" value="1"></div>
+          </div>
+          <div id="list-fields" class="field" hidden>
+            <label for="n-list">Nilai n, pisahkan dengan koma</label>
+            <input type="text" id="n-list" value="1, 5, 10, 15, 20, 22, 24">
+          </div>
+          <div class="chips">
+            <button class="chip" data-preset="1,16,1">Cepat 1–16</button>
+            <button class="chip" data-preset="1,22,1">Standar 1–22</button>
+            <button class="chip" data-preset="1,25,1">Besar 1–25</button>
+            <button class="chip" data-list="1,5,10,15,20,25">1, 5, 10, …, 25</button>
+          </div>
+
+          <h3 style="margin-top:18px">Pengukuran</h3>
+          <div class="field" style="margin-top:0">
+            <label for="ulangan">Ulangan per n (diambil median)</label>
+            <select id="ulangan">
+              <option value="1">1 kali</option>
+              <option value="3">3 kali</option>
+              <option value="5" selected>5 kali</option>
+              <option value="7">7 kali</option>
+            </select>
+          </div>
+
+          <div class="info" id="info-input"></div>
+          <div class="warn" id="warn-input" hidden></div>
+          <div class="err" id="err-input" hidden></div>
+
+          <div class="actions">
+            <button class="btn" id="btn-run">Jalankan benchmark</button>
+            <button class="btn secondary" id="btn-stop" disabled>Batalkan</button>
+          </div>
+          <div class="progress"><div id="bar"></div></div>
+          <div class="progress-label" id="bar-label"></div>
+        </div>
+      </aside>
+
+      <div>
+        <div class="tiles" id="tiles">
+          <div class="tile"><div class="k">n terbesar</div><div class="v" id="t-n">—</div><div class="s" id="t-n-s">jumlah piringan</div></div>
+          <div class="tile"><div class="k">Langkah (2ⁿ−1)</div><div class="v" id="t-moves">—</div><div class="s">perpindahan piringan</div></div>
+          <div class="tile"><div class="k"><i class="dot s1"></i>Iteratif</div><div class="v" id="t-iter">—</div><div class="s">median, n terbesar</div></div>
+          <div class="tile"><div class="k"><i class="dot s2"></i>Rekursif</div><div class="v" id="t-rek">—</div><div class="s">median, n terbesar</div></div>
+        </div>
+
+        <div class="card" style="margin-top:16px">
+          <div class="chart-head">
+            <h2>Grafik running time</h2>
+            <div class="chart-controls">
+              <div class="seg" role="radiogroup" aria-label="Jenis grafik">
+                <input type="radio" name="view" id="view-time" value="waktu" checked><label for="view-time">Waktu</label>
+                <input type="radio" name="view" id="view-ratio" value="rasio"><label for="view-ratio">Rasio pertumbuhan</label>
+              </div>
+              <div class="seg" role="radiogroup" aria-label="Skala sumbu y" id="scale-seg">
+                <input type="radio" name="scale" id="scale-lin" value="linear" checked><label for="scale-lin">Linear</label>
+                <input type="radio" name="scale" id="scale-log" value="log"><label for="scale-log">Log</label>
+              </div>
+              <label class="check" id="theory-wrap"><input type="checkbox" id="theory"> Kurva teoretis c·(2ⁿ−1)</label>
+            </div>
+          </div>
+          <div class="legend" id="legend"></div>
+          <div class="chart-box" id="chart"><div class="empty" id="chart-empty">Jalankan benchmark untuk melihat grafik.</div><div class="tooltip" id="tip"></div></div>
+          <p class="analysis muted" id="chart-note" style="margin:8px 0 0"></p>
+        </div>
+
+        <div class="card">
+          <div class="chart-head">
+            <h2>Tabel perbandingan running time</h2>
+            <div style="display:flex;gap:6px"><button class="btn secondary small" id="btn-copy" disabled>Salin tabel</button><button class="btn secondary small" id="btn-csv" disabled>Unduh CSV</button></div>
+          </div>
+          <div class="table-wrap">
+            <table id="tbl">
+              <thead>
+                <tr>
+                  <th>n</th>
+                  <th>Langkah (2<sup>n</sup>−1)</th>
+                  <th>Iteratif (ms)</th>
+                  <th>Rekursif (ms)</th>
+                  <th>Rekursif ÷ Iteratif</th>
+                  <th>Faktor tumbuh iteratif</th>
+                  <th>Faktor tumbuh rekursif</th>
+                  <th>Hasil valid</th>
+                </tr>
+              </thead>
+              <tbody id="tbody"><tr><td colspan="8" class="na" style="text-align:center;padding:24px">Belum ada data.</td></tr></tbody>
+            </table>
+          </div>
+          <p class="analysis muted" style="margin:8px 0 0">Faktor tumbuh = (T(n)/T(n<sub>sebelumnya</sub>))<sup>1/Δn</sup>, yaitu kenaikan waktu per tambahan satu piringan. Untuk Θ(2<sup>n</sup>) nilainya mendekati 2.</p>
+        </div>
+
+        <div class="card">
+          <h2>Ringkasan analisis</h2>
+          <div class="analysis" id="analysis"><span class="muted">Muncul setelah benchmark selesai.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TAB VISUALISASI ================= -->
+  <section class="panel" id="tab-visual" hidden>
+    <div class="card">
+      <div class="chart-head">
+        <h2>Simulasi langkah demi langkah</h2>
+        <div class="chart-controls">
+          <label class="check">n
+            <select id="v-n" style="width:auto">
+              <option>1</option><option>2</option><option selected>3</option><option>4</option>
+              <option>5</option><option>6</option><option>7</option><option>8</option>
+            </select>
+          </label>
+          <div class="seg" role="radiogroup" aria-label="Algoritma visualisasi">
+            <input type="radio" name="valgo" id="valgo-iter" value="iteratif" checked><label for="valgo-iter">Iteratif</label>
+            <input type="radio" name="valgo" id="valgo-rek" value="rekursif"><label for="valgo-rek">Rekursif</label>
+          </div>
+        </div>
+      </div>
+      <div class="viz-layout">
+        <div>
+          <div class="viz-stage" id="stage"></div>
+          <div class="viz-counter" id="v-counter"></div>
+          <div class="actions" style="flex-wrap:wrap">
+            <button class="btn small" id="v-play">Putar</button>
+            <button class="btn secondary small" id="v-prev">‹ Mundur</button>
+            <button class="btn secondary small" id="v-next">Maju ›</button>
+            <button class="btn secondary small" id="v-reset">Ulang</button>
+            <label class="check" style="margin-left:auto">Kecepatan
+              <input type="range" id="v-speed" min="1" max="10" value="5">
+            </label>
+          </div>
+          <p class="analysis muted" id="v-note"></p>
+        </div>
+        <div>
+          <div class="field" style="margin-top:0"><label>Daftar langkah</label></div>
+          <div class="moves" id="v-moves"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TAB TENTANG ================= -->
+  <section class="panel" id="tab-tentang" hidden>
+    <div class="card prose">
+      <h2>Studi kasus</h2>
+      <p>Menara Hanoi dipakai sebagai studi kasus rekursi klasik. Ada <i>n</i> piringan berukuran berbeda yang tersusun di tiang A, dan semuanya harus dipindah ke tiang C dengan bantuan tiang B. Aturannya: hanya satu piringan yang boleh dipindah dalam satu langkah, dan piringan besar tidak boleh berada di atas piringan yang lebih kecil.</p>
+      <p>Dalam konteks domain <b>E-Commerce &amp; Retail</b>, <i>n</i> dianalogikan dengan kedalaman susunan kategori produk, mengacu pada Amazon Products Dataset 2023 (Kaggle). Dataset hanya menjadi latar cerita untuk skala <i>n</i>, bukan model bisnis katalog produk. Nilai <i>n</i> pada aplikasi ditentukan sendiri oleh pengguna.</p>
+
+      <h2 style="margin-top:22px">Algoritma</h2>
+      <p><b>Rekursif.</b> Pindahkan n−1 piringan ke tiang bantu, pindahkan piringan terbesar ke tujuan, lalu pindahkan n−1 piringan dari tiang bantu ke tujuan.</p>
+      <span class="formula">T(n) = 2·T(n−1) + 1,  T(0) = 0
+     = 2ⁿ − 1  ∈ Θ(2ⁿ)        ruang: Θ(n) (kedalaman call stack)</span>
+      <p><b>Iteratif (aturan paritas).</b> Untuk i = 1 sampai 2ⁿ−1, lakukan langkah legal secara bergiliran pada pasangan tiang (A,C), (A,B), (B,C). Jika n genap, peran B dan C ditukar. Tidak ada pemanggilan rekursif.</p>
+      <span class="formula">Jumlah iterasi = 2ⁿ − 1, tiap iterasi O(1)  ⇒  Θ(2ⁿ)
+ruang: Θ(n) (isi tiga tiang)</span>
+      <p>Untuk setiap n, jumlah langkah selalu tepat 2ⁿ−1 dan tidak bergantung pada susunan awal, sehingga kasus terbaik, rata-rata, dan terburuk sama-sama Θ(2ⁿ).</p>
+
+      <h2 style="margin-top:22px">Mengapa n dibatasi maksimal 28?</h2>
+      <p>Setiap tambahan satu piringan menggandakan jumlah langkah. Pada n = 28 sudah ada 268.435.455 langkah, beberapa detik per algoritma di browser. Pada n = 64 jumlahnya sekitar 1,8 × 10¹⁹ langkah. Kalau satu langkah butuh 10 nanodetik, waktunya sekitar 5.800 tahun. Karena itu, ukuran input seperti 1.000 atau 10.000 tidak mungkin diuji untuk algoritma Θ(2ⁿ).</p>
+
+      <h2 style="margin-top:22px">Kelompok</h2>
+      <div class="team">
+        <div>Farel Adsenov Situmorang<small>1012500244</small></div>
+        <div>I Gusti Bagus Yudistira Gheartha<small>1012500346</small></div>
+        <div>Faris Fatikhul Ihsan<small>1012500113</small></div>
+      </div>
+      <p class="analysis muted" style="margin-top:12px">S1 Informatika, Telkom University · Kelas IF-49-03</p>
+    </div>
+  </section>
+
+  <footer>Tugas Besar Analisis Kompleksitas Algoritma · Semester Ganjil 2026/2027</footer>
+</div>
+
+<script src="js/hanoi.js"></script>
+<script src="js/benchmark.js"></script>
+<script src="js/chart.js"></script>
+<script src="js/visual.js"></script>
+<script src="js/app.js"></script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
